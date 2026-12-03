@@ -35,5 +35,12 @@
     "interactive lab"
   ],
   "version": "12",
-  "status": "working"
+  "status": "working",
+  "provides": [
+    {
+      "what": "Photoelectric Bench",
+      "where": "index.html",
+      "use": "Copy the code from index.html (search for \"Photoelectric\")"
+    }
+  ]
 }
