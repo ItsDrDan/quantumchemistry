@@ -21,7 +21,7 @@ function load() {
   ctx.window = ctx; ctx.globalThis = ctx;
   vm.createContext(ctx);
   // expose lexical globals at the end of the script
-  const expose = ';try{globalThis.__G={bank,diagramFor,modes,course:typeof course!=="undefined"?course:null,setCourse:typeof setCourse!=="undefined"?setCourse:null,parseNumber,shown,qeHints:typeof qeHints!=="undefined"?qeHints:null,qeDiagnose:typeof qeDiagnose!=="undefined"?qeDiagnose:null,qeMaskedWhy:typeof qeMaskedWhy!=="undefined"?qeMaskedWhy:null,qeSizeHint:typeof qeSizeHint!=="undefined"?qeSizeHint:null,qeReadNumber:typeof qeReadNumber!=="undefined"?qeReadNumber:null};}catch(e){globalThis.__E=e.message}';
+  const expose = ';try{globalThis.__G={bank,diagramFor,modes,course:typeof course!=="undefined"?course:null,setCourse:typeof setCourse!=="undefined"?setCourse:null,parseNumber,shown,qeHints:typeof qeHints!=="undefined"?qeHints:null,qeDiagnose:typeof qeDiagnose!=="undefined"?qeDiagnose:null,qeMaskedWhy:typeof qeMaskedWhy!=="undefined"?qeMaskedWhy:null,qeSizeHint:typeof qeSizeHint!=="undefined"?qeSizeHint:null,qeReadNumber:typeof qeReadNumber!=="undefined"?qeReadNumber:null,validOrbital:typeof validOrbital!=="undefined"?validOrbital:null,classDiagramWrong:typeof classDiagramWrong!=="undefined"?classDiagramWrong:null,courseBank:typeof courseBank!=="undefined"?courseBank:null,getState:()=>state,setCourse3A:on=>{course=on?"3A":"1A";courseText();}};}catch(e){globalThis.__E=e.message}';
   try { vm.runInContext(main + expose, ctx, { timeout: 60000 }); } catch (e) { if (!ctx.__G) throw e; }
   if (!ctx.__G) throw new Error('expose failed: ' + ctx.__E);
   return ctx.__G;
