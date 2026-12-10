@@ -6,6 +6,7 @@
    - accept a student who fills one ↑ in each box first and then pairs with ↓ (Hund, Pauli), and reject
      a wrong total, a skipped lower box (Aufbau), pairing before every box has one (Hund) and mixed single spins;
    - show a worked answer whose arrows add up to the electron count, and give the 3-step hint ladder in CHEM 3A.
+   v16.3: Sc–Zn atoms (Cr, Cu exceptions) and Ti²⁺, Fe²⁺, Co³⁺ from 1s in CHEM 3A; a cation's 4s is emptied first.
    CHEM 1A must not see the 3A-only items. */
 const { load } = require('./load-bank');
 const G = load(), S = G.getState();
@@ -39,7 +40,9 @@ for (const q of items3A) {
   const tag = String(q.q).slice(0, 70), sp = species(q);
   ok(q.energyBuilder, tag + ': 3A builder is a full 1s-up energy diagram');
   ok(sp, tag + ': species not recognized'); if (!sp) continue;
-  const [sym, z, charge] = sp, e = z - charge, want = madelung(e, sym), names = q.groups.map(g => g[0]);
+  const [sym, z, charge] = sp, e = z - charge, names = q.groups.map(g => g[0]);
+  // anions and atoms: fill e electrons; cations: fill the neutral atom, then take electrons from the highest n first (ties: p before s), so 4s leaves before 3d
+  const want = charge > 0 ? (() => { const w = madelung(z, sym); for (let k = 0; k < charge; k++) { const top = Object.keys(w).filter(x => w[x] > 0).sort((a, b) => b[0] - a[0] || 'spd'.indexOf(b[1]) - 'spd'.indexOf(a[1]))[0]; w[top]--; } return w; })() : madelung(e, sym);
   // starts at 1s, follows the filling order with no gaps, reaches the outermost occupied subshell
   ok(names.every((k, i) => k === ORDER[i]), tag + ': rows ' + names.join(' ') + ' are not 1s-up in filling order');
   for (const k of Object.keys(want)) ok(names.includes(k), tag + ': missing occupied ' + k);
@@ -86,7 +89,19 @@ for (const q of items3A) {
   ok(G.qeHints(q).length === 3, tag + ': 3A hint ladder has ' + G.qeHints(q).length + ' steps');
   if (q.classDiagram) classItems++;
 }
-ok(classItems === 19, 'class diagrams (13 atoms C–Ar + Na⁺ Mg²⁺ O²⁻ F⁻ S²⁻ Cl⁻): ' + classItems);
+ok(classItems === 22, 'class diagrams (13 atoms C–Ar + Na⁺ Mg²⁺ O²⁻ F⁻ S²⁻ Cl⁻ + Ti²⁺ Fe²⁺ Co³⁺): ' + classItems);
+// v16.3 (batch 3): transition metals in CHEM 3A, Sc–Zn atoms from 1s and TM ions with 4s emptied first
+for (const sym of ['Sc', 'Ti', 'V', 'Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Cu', 'Zn']) ok(items3A.some(q => new RegExp('neutral ground-state ' + sym + '\\.').test(q.q)), 'CHEM 3A is missing the ' + sym + ' diagram from 1s');
+for (const sym of ['Cr', 'Cu']) { const q = items3A.find(q => new RegExp('neutral ground-state ' + sym + '\\.').test(q.q)); ok(q && /five exceptions/.test(q.why) && /Never write s²d/.test(q.why) && /five exceptions/.test(q.hint), sym + ': 3A why/hint names the five exceptions'); }
+for (const q of items3A.filter(q => q.classDiagram && /Ti²⁺|Fe²⁺|Co³⁺/.test(q.q))) {
+  const b = q.groups.map(fillGood), i4 = q.groups.findIndex(g => g[0] === '4s'), i3 = q.groups.findIndex(g => g[0] === '3d');
+  ok(q.groups[i4][2] === 0, q.q.slice(0, 50) + ': 4s should be empty');
+  b[i4] = [2]; const r = b[i3], last = r.findLastIndex(v => v); if (r[last] === 2) r[last] = 1; else r[last] = 0; const r2 = b[i3], l2 = r2.findLastIndex(v => v); if (r2[l2] === 2) r2[l2] = 1; else r2[l2] = 0;
+  ok(!grade(q, b), q.q.slice(0, 50) + ': 4s² with two fewer 3d accepted');
+  ok(/4s leave first/.test(G.classDiagramWrong(q)), q.q.slice(0, 50) + ': wrong-answer note should say 4s leave first: ' + G.classDiagramWrong(q));
+  ok(/4s leave first/.test(q.why) && G.qeHints(q).some(h => /4s leave first/.test(h)), q.q.slice(0, 50) + ': why/hints say 4s leave first');
+}
+ok(!G.courseBank().some(q => /paramagnetic|diamagnetic|unpaired|quantum number/i.test(q.q)), 'CHEM 3A has magnetism, unpaired-electron or quantum-number items');
 ok(!G.courseBank().some(q => /valence orbital diagram|outer-subshell diagram/.test(q.q)), 'CHEM 3A still has valence-only / core-filled diagrams');
 G.setCourse3A(false);
 ok(!G.courseBank().some(q => q.only3A), 'CHEM 1A sees 3A-only items');
