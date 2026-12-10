@@ -8,6 +8,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const M = require('../../games/brand/mathfmt.v1.js');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+if (/\(\?<[=!]/.test(html)) { console.log('FAIL index.html has a regex lookbehind: iOS Safari before 16.4 cannot parse it and the whole script fails'); process.exit(1); }
 if (!html.includes('games/brand/mathfmt.v1.js')) { console.log('FAIL mathfmt.v1.js is not loaded by index.html'); process.exit(1); }
 const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => s.includes('const bank=[]'));
 const el = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : k === 'style' || k === 'dataset' || k === 'classList' ? new Proxy({}, { get: () => () => {}, set: () => true }) : k === 'value' || k === 'innerHTML' || k === 'textContent' ? '' : el(), apply: () => el(), set: () => true });

@@ -68,8 +68,18 @@ function qbWhy(item,picked,ctx){try{return window.QBWhy?(QBWhy.reason(item,picke
 const MF=window.ddMath?window.ddMath.config({vars:['h','c','λ','ν','φ','n','ℓ','E','R','Z','r','v','a₀'],delta:'Expv',coef:['n'],prose:['satisfies','requires'],chem:true}):null;
 const MF_I=x=>'<i class="dd-v">'+x+'</i>';
 /* plain-text labels → subscripts, and the mass m (not the unit) in italic */
-function mfSubs(t){return t.replace(/(?<![A-Za-z])(KE|E|v|λ)(max|photon|photo|ion|final|initial)(?![A-Za-z])/g,'$1<sub>$2</sub>').replace(/(?<![A-Za-z])Zeff(?![A-Za-z])/g,'Z<sub>eff</sub>').replace(/(?<![A-Za-z])n([fi])(?=²)/g,'n<sub>$1</sub>')
- .replace(/(?<![A-Za-z])mℓ/g,'m<sub>ℓ</sub>').replace(/(?<![A-Za-z])ms(?=[ ,)]|$)/g,'m<sub>s</sub>').replace(/(?<![A-Za-z>])m(?=<sub>[ℓs]<\/sub>|ₑ|Δ)/g,MF_I('m')).replace(/(?<![A-Za-z])mv(?![A-Za-z])/g,MF_I('m')+MF_I('v')).replace(/(?<![A-Za-z>])([RZnv]+)(?=²)/g,(m,x)=>[...x].map(MF_I).join(''))}
+/* No regex lookbehind anywhere (iOS Safari < 16.4 cannot parse one, and then the whole script fails).
+   lbReplace(s, alts) acts like s.replace(/alt1|alt2|…/g, …) where each alternative had a lookbehind: at each position the
+   alternatives are tried in order; ok(s,i) is the lookbehind test on the text before i, re is a sticky (y) regex holding the
+   rest (lookaheads are fine), rep(m) gives the replacement. A failed test consumes nothing, as with a lookbehind. */
+function lbReplace(s,alts){let out='',i=0;const n=s.length;
+ while(i<n){let m=null,a;for(a of alts){if(a.ok&&!a.ok(s,i))continue;a.re.lastIndex=i;m=a.re.exec(s);if(m)break}
+  if(m&&m[0]){out+=a.rep(m);i+=m[0].length}else{out+=s[i];i++}}return out}
+const lbNot=re=>(s,i)=>!(i>0&&re.test(s[i-1])),MF_NL=lbNot(/[A-Za-z]/),MF_NLT=lbNot(/[A-Za-z>]/);
+const lb1=(re,ok,rep)=>s=>lbReplace(s,[{re,ok,rep}]);
+const MF_SUBS=[lb1(/(KE|E|v|λ)(max|photon|photo|ion|final|initial)(?![A-Za-z])/y,MF_NL,m=>m[1]+'<sub>'+m[2]+'</sub>'),lb1(/Zeff(?![A-Za-z])/y,MF_NL,()=>'Z<sub>eff</sub>'),lb1(/n([fi])(?=²)/y,MF_NL,m=>'n<sub>'+m[1]+'</sub>'),
+ lb1(/mℓ/y,MF_NL,()=>'m<sub>ℓ</sub>'),lb1(/ms(?=[ ,)]|$)/y,MF_NL,()=>'m<sub>s</sub>'),lb1(/m(?=<sub>[ℓs]<\/sub>|ₑ|Δ)/y,MF_NLT,()=>MF_I('m')),lb1(/mv(?![A-Za-z])/y,MF_NL,()=>MF_I('m')+MF_I('v')),lb1(/([RZnv]+)(?=²)/y,MF_NLT,m=>[...m[1]].map(MF_I).join(''))];
+function mfSubs(t){return MF_SUBS.reduce((s,f)=>f(s),t)}
 /* "a/b" written without spaces inside a formula → stacked fraction. Units (m/s, J/eV, kJ/mol, J/n²) stay as they are. */
 const MF_UNIT_A=/^(?:k?J|k?m|mW|g|mol|photons?|Hz|nm|kg)$/,MF_UNIT_B=/^(?:s|eV|mol|photons?|J|m|kg|L)$/;
 const mfBal=s=>{let d=0;for(const ch of s){if(ch==='(')d++;else if(ch===')'&&--d<0)return false}return d===0};
@@ -84,13 +94,15 @@ function mfSlash(text){return text.replace(/([^\s\/<>=]+)\/([^\s\/<>]+)/g,(m,a,b
  const p=x=>MF.ts('= '+mfSubs(mfBare(x))).slice(2); /* the "= " makes ddMath read a lone hc as math, not a word */
  return pre+MF.fr(p(a),p(b))+post})}
 /* (6.626 × 10⁻³⁴)/(9.109 × 10<sup>−31</sup> × 120000) or (2.998 × 10⁸ m/s)/(2.400 × 10¹⁰ s⁻¹): a division of two bracketed products → stacked fraction (it is too long for one phone line) */
-const MF_PP=/(?<![A-Za-z])\(((?:[^()<>\/]|<su[bp]>[^<]*<\/su[bp]>|(?<=[a-z])\/(?=[a-z]))+)\)\/\(((?:[^()<>\/]|<su[bp]>[^<]*<\/su[bp]>|(?<=[a-z])\/(?=[a-z]))+)\)/g;
-const mfPrep=h=>String(h).replace(MF_PP,(m,a,b)=>/[\s×]/.test(a+b)?MF.fr(MF.ts('= '+a).slice(2),MF.ts('= '+b).slice(2)):m).split(/(<[^>]*>)/).map(p=>p[0]==='<'?p:mfSlash(p)).join('');
+/* (a lowercase letter may be followed by a / before another lowercase letter: m/s inside a bracket) */
+const MF_PP=[{re:/\(((?:[^()<>\/a-z]|[a-z](?:\/(?=[a-z]))?|<su[bp]>[^<]*<\/su[bp]>)+)\)\/\(((?:[^()<>\/a-z]|[a-z](?:\/(?=[a-z]))?|<su[bp]>[^<]*<\/su[bp]>)+)\)/y,ok:MF_NL,rep:m=>/[\s×]/.test(m[1]+m[2])?MF.fr(MF.ts('= '+m[1]).slice(2),MF.ts('= '+m[2]).slice(2)):m[0]}];
+const mfPrep=h=>lbReplace(String(h),MF_PP).split(/(<[^>]*>)/).map(p=>p[0]==='<'?p:mfSlash(p)).join('');
 const mfTs=h=>MF&&h?MF.ts(mfSubs(mfPrep(h))):h;
 /* worked lines that start with a labeled symbol (KEmax = …, Eion = …; λmax = …) are not caught by ddMath.disp: center them here.
    A line joined by ";" becomes two centered lines and keeps its ";". */
-const MF_LINE=/(?<=^|[.:;!] |> ?)((?:KE<sub>max<\/sub>|<i class="dd-v">[EvλφνZ]<\/i>(?:<sub>[a-z]+<\/sub>|[₀ₙ])?) (?:=|≈) (?:(?!<span class="dd-eq">|<div|<br|[.;] )[^:])*?)(?:(\.)(?= |$|<)|(;)(?= )|(?=$|<br|<\/div>))/g;
-const mfLine=h=>(h.replace(MF_LINE,(m,body,dot,semi)=>/\b(?:then|per|is|the|and|for|with|using|so|of)\b/.test(MF.plain(body).replace(/<[^>]*>/g,'')+' '+body.replace(/<[^>]*>/g,' '))?m:MF.eq(body+(semi||'')))).replace(/<br\s*\/?>(?=<span class="dd-eq">)/g,'');
+/* (starts at the beginning, after ". " ": " "; " "! ", or right after a tag ">" / "> ") */
+const MF_LINE=/((?:KE<sub>max<\/sub>|<i class="dd-v">[EvλφνZ]<\/i>(?:<sub>[a-z]+<\/sub>|[₀ₙ])?) (?:=|≈) (?:(?!<span class="dd-eq">|<div|<br|[.;] )[^:])*?)(?:(\.)(?= |$|<)|(;)(?= )|(?=$|<br|<\/div>))/y,MF_LINE_OK=(s,i)=>i===0||/(?:[.:;!] |> ?)$/.test(s.slice(Math.max(0,i-2),i));
+const mfLine=h=>(lbReplace(h,[{re:MF_LINE,ok:MF_LINE_OK,rep:([m,body,dot,semi])=>/\b(?:then|per|is|the|and|for|with|using|so|of)\b/.test(MF.plain(body).replace(/<[^>]*>/g,'')+' '+body.replace(/<[^>]*>/g,' '))?m:MF.eq(body+(semi||''))}])).replace(/<br\s*\/?>(?=<span class="dd-eq">)/g,'');
 /* ddMath.disp leaves <div>s alone, so the inside of a simple <div> (each step-by-step hint) is formatted on its own first */
 const mfOne=x=>mfLine(MF.disp(mfSubs(mfPrep(x))));
 /* ddMath hides a <br> whose previous element is an equation (.dd-eq+br), even when a sentence sits between them
