@@ -1224,5 +1224,24 @@ if(window.ddTour){let qsBench=false;try{qsBench=new URLSearchParams(location.sea
  ['.practice .actions','Answer the question, then tap <b>Check answer</b>. Stuck? <b>💡 Hint</b> is free. <b>👀 Show answer</b> gives the worked answer. Under it, <b>📋 How we solve it in class</b> lists the steps the way Dr. Dan does them in class. After you check, <b>Next question →</b> shows up right under the explanation.'],
  ['.ref','<b>📘 References</b>: equations, constants, and charts. Tap a topic to open it.']].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})});}
 </script><script>/* iOS: a quick second tap on a button that just turned disabled must not zoom the page (2026-11-14) */document.addEventListener("touchend",e=>{const b=e.target&&e.target.closest&&e.target.closest("button");if(b&&b.disabled&&e.cancelable)e.preventDefault()},{passive:false});</script>
-<style>/* Narrow frames (textbook Explore It box, about 328 px on a phone): keep everything inside the width. */@media (max-width:360px){.quantum-main-mode{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.quantum-main-mode .mode{min-width:0;overflow-wrap:anywhere}.em-reference{font-size:.9em}}</style>
+<style>/* Narrow frames (textbook Explore It box, about 328 px on a phone): keep everything inside the width. */@media (max-width:360px){.quantum-main-mode{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.quantum-main-mode .mode{min-width:0;overflow-wrap:anywhere}.em-reference{font-size:.9em}}
+/* Desktop layout (1100 px and wider). Phones and tablets are unchanged. */
+@media(min-width:1100px){
+main.content{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px}
+main.content>*{grid-column:1/-1;min-width:0}
+main.content>h2.dd-group:nth-of-type(1){grid-column:1;grid-row:4}
+main.content>.quantum-main-mode:not(.quantum-test){grid-column:1;grid-row:5}
+main.content>h2.dd-group:nth-of-type(2){grid-column:2;grid-row:4}
+main.content>.quantum-main-mode.quantum-test{grid-column:2;grid-row:5}
+.layout:has(#questionDiagram:not([hidden]):not(:empty)){grid-template-columns:minmax(0,1fr)}
+.card.practice:has(#questionDiagram:not([hidden]):not(:empty)){display:grid;grid-template-columns:minmax(0,1.25fr) minmax(380px,1fr);grid-template-rows:repeat(14,auto) 1fr;column-gap:22px;align-items:start}
+.card.practice:has(#questionDiagram:not([hidden]):not(:empty))>*{grid-column:2;min-width:0}
+.card.practice:has(#questionDiagram:not([hidden]):not(:empty))>.headrow{grid-column:1/-1;grid-row:1}
+.card.practice:has(#questionDiagram:not([hidden]):not(:empty))>.mission{grid-column:1/-1;grid-row:2}
+.card.practice:has(#questionDiagram:not([hidden]):not(:empty))>#questionDiagram{grid-column:1;grid-row:3/16;margin:0}
+.layout:has(#questionDiagram:not([hidden]):not(:empty))>aside.ref{column-count:3;column-gap:24px}
+.layout:has(#questionDiagram:not([hidden]):not(:empty))>aside.ref>h2,.layout:has(#questionDiagram:not([hidden]):not(:empty))>aside.ref>p{column-span:all}
+.layout:has(#questionDiagram:not([hidden]):not(:empty))>aside.ref>details{break-inside:avoid}
+}
+</style>
 </body></html>
