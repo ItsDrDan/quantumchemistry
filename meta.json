@@ -34,7 +34,7 @@
     "ACS exam review",
     "interactive lab"
   ],
-  "version": "16.6.1",
+  "version": "16.7",
   "status": "working",
   "provides": [
     {

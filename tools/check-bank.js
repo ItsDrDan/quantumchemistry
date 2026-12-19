@@ -23,7 +23,7 @@ const typed=new Map();b.forEach((q,i)=>{if(!(q.type==='number'||/^Which periodic
 const want = { NA: '6.0221e23', EV: '1.602e-19', H: '6.626e-34', C: '2.998e8' };
 const defs = (html.match(/\b(?:NA|EV)=[\d.e+-]+/g) || []);
 if (!defs.includes('NA=' + want.NA)) bad('NA is not 6.0221e23 (Yellow Sheet)'); if (!defs.includes('EV=' + want.EV)) bad('EV is not 1.602e-19');
-for (const lit of ['6.02214076e23', '6.022e23', '1.602176634e-19', '6.02214076 ×', '6.62607015e-34', '2.99792458e8']) if (html.includes(lit)) bad('stray constant literal ' + lit);
+for (const lit of ['6.02214076e23', '6.022e23', '1.602176634e-19', '6.02214076 ×', '1.602176634 ×', '6.62607015e-34', '2.99792458e8']) if (html.includes(lit)) bad('stray constant literal ' + lit);
 if (/QE_NA = 6/.test(html)) bad('answer diagnosis uses its own NA');
 console.log(`${b.length} items, ${seen.size} distinct questions`);
 console.log(fails ? fails + ' problem(s)' : 'all checks pass'); process.exit(fails ? 1 : 0);
